@@ -373,6 +373,18 @@ tbody td.neg{color:#e05a4a;font-weight:600}
 .modal-table-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--border);max-height:300px;overflow-y:auto}
 .modal-table-wrap table thead th{position:sticky;top:0;z-index:2}
 .footer-d1{padding:12px 24px;text-align:center;font-size:10px;color:var(--text3);border-top:1px solid var(--border);letter-spacing:.5px}
+.freight-breakdowns{align-items:start}
+.freight-breakdowns .chart-card{min-width:0}
+.freight-breakdown-scroll{max-height:320px;overflow:auto}
+.freight-summary-table th,.freight-summary-table td{padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums}
+.freight-summary-table th{position:sticky;top:0;background:var(--card);z-index:1}
+.freight-summary-table th:first-child,.freight-summary-table td:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere}
+.freight-share{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.freight-share-track{flex:1;min-width:32px;height:5px;background:var(--border);border-radius:4px}
+.freight-share-track span{display:block;height:100%;border-radius:inherit}
+.freight-share-value{min-width:42px}
+.freight-ranking-toggle{margin-top:8px}
+@media(max-width:1050px){.freight-breakdowns{grid-template-columns:minmax(0,1fr)}}
 .prod-card-item{background:rgba(20,34,26,0.7);border:1px solid var(--border);border-radius:9px;padding:10px 13px;transition:border-color .15s}
 .prod-card-item:hover{border-color:rgba(200,184,71,0.3)}
 .prod-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -682,18 +694,26 @@ tbody td.neg{color:#e05a4a;font-weight:600}
             <div style="position:relative;width:100%;height:220px"><canvas id="cCusto"></canvas></div>
           </div>
         </div>
-        <div class="charts-row charts-2">
-          <div class="chart-card" style="display:flex;flex-direction:column;">
-            <div class="chart-title">Movimentação por Produto <span class="chart-badge">cargas · kg · frete/kg</span></div>
-            <div id="prodCards" style="display:flex;flex-direction:column;gap:7px;margin-top:4px"></div>
-          </div>
-          <div class="chart-card">
-            <div class="chart-title">Participação por Transportador <span class="chart-badge">% frete total</span></div>
-            <div style="display:flex;align-items:center;gap:16px">
-              <div style="position:relative;width:165px;height:165px;flex-shrink:0"><canvas id="cPizza"></canvas></div>
-              <div id="pizzaLegend" style="flex:1;display:flex;flex-direction:column;gap:6px;font-size:11px"></div>
+        <div class="charts-row charts-2 freight-breakdowns">
+          <section class="chart-card" aria-labelledby="productBreakdownTitle">
+            <h2 class="chart-title" id="productBreakdownTitle">Movimentação por Produto</h2>
+            <div class="freight-breakdown-scroll">
+              <table class="freight-summary-table" aria-labelledby="productBreakdownTitle">
+                <thead><tr><th scope="col">Produto</th><th scope="col">Cargas</th><th scope="col">Volume (t)</th><th scope="col">% do volume</th><th scope="col">Frete médio (R$/t)</th></tr></thead>
+                <tbody id="prodCards"></tbody>
+              </table>
             </div>
-          </div>
+          </section>
+          <section class="chart-card" aria-labelledby="carrierBreakdownTitle">
+            <h2 class="chart-title" id="carrierBreakdownTitle">Participação por Transportador</h2>
+            <div class="freight-breakdown-scroll">
+              <table class="freight-summary-table" aria-labelledby="carrierBreakdownTitle">
+                <thead><tr><th scope="col">Transportador</th><th scope="col">Participação</th><th scope="col">Frete realizado</th></tr></thead>
+                <tbody id="carrierRanking"></tbody>
+              </table>
+            </div>
+            <button type="button" class="pag-btn freight-ranking-toggle" id="carrierRankingToggle" aria-controls="carrierRanking" aria-expanded="false" hidden>Ver todos</button>
+          </section>
         </div>
         <div class="chart-card">
           <div class="chart-title" style="margin-bottom:10px">
@@ -2002,14 +2022,81 @@ if(wrap) wrap.innerHTML=html;
 function buildRotasChart(data){const map={};data.forEach(r=>{map[r.rotaEntrada]=(map[r.rotaEntrada]||0)+1;});const sorted=Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,9);destroyChart('rotas');d1Charts.rotas=new Chart(document.getElementById('cRotas'),{type:'bar',data:{labels:sorted.map(([k])=>k.length>20?k.slice(0,18)+'...':k),datasets:[{data:sorted.map(([,v])=>v),backgroundColor:'rgba(138,179,74,0.75)',hoverBackgroundColor:'#8ab34a',borderRadius:4,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',animation:baseAnim,plugins:{legend:{display:false},tooltip:{...baseTip,titleColor:'#8ab34a',callbacks:{label:c=>' '+c.parsed.x.toLocaleString('pt-BR')+' cargas'}}},scales:{x:{...baseScales.x},y:{ticks:{color:gc.text,font:{size:9,family:'Barlow'}},grid:{display:false},border:{color:'transparent'}}}}});}
 function buildTransp(data){const map={};data.forEach(r=>{map[r.transportador]=(map[r.transportador]||0)+r.realizado;});const sorted=Object.entries(map).sort((a,b)=>b[1]-a[1]);destroyChart('transp');d1Charts.transp=new Chart(document.getElementById('cTransp'),{type:'bar',data:{labels:sorted.map(([k])=>k.length>14?k.slice(0,12)+'...':k),datasets:[{data:sorted.map(([,v])=>+(v/1e6).toFixed(3)),backgroundColor:sorted.map((_,i)=>gc.palette[i%gc.palette.length]),borderRadius:5,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,animation:baseAnim,plugins:{legend:{display:false},tooltip:{...baseTip,callbacks:{label:c=>' R$ '+c.parsed.y.toFixed(3)+' Mi'}}},scales:baseScales}});}
 function buildCusto(data){const byMes=Array(12).fill(null).map(()=>({r:0,p:0}));data.forEach(r=>{byMes[r.mes].r+=r.realizado;byMes[r.mes].p+=r.peso;});destroyChart('custo');d1Charts.custo=new Chart(document.getElementById('cCusto'),{type:'line',data:{labels:MESES_PT,datasets:[{data:byMes.map(m=>m.p>0?+(m.r/m.p).toFixed(4):null),borderColor:'#9b6abf',backgroundColor:'rgba(155,106,191,0.08)',borderWidth:2.5,pointRadius:4,pointBackgroundColor:'#9b6abf',tension:0.35,fill:true,spanGaps:true}]},options:{responsive:true,maintainAspectRatio:false,animation:baseAnim,plugins:{legend:{display:false},tooltip:{...baseTip,callbacks:{label:c=>' R$ '+c.parsed.y.toFixed(2)+'/ton'}}},scales:baseScales}});}
-function buildPizza(data){const map={};data.forEach(r=>{map[r.transportador]=(map[r.transportador]||0)+r.realizado;});const sorted=Object.entries(map).sort((a,b)=>b[1]-a[1]),total=sorted.reduce((s,[,v])=>s+v,0);destroyChart('pizza');d1Charts.pizza=new Chart(document.getElementById('cPizza'),{type:'doughnut',data:{labels:sorted.map(([k])=>k),datasets:[{data:sorted.map(([,v])=>+(v/1e6).toFixed(3)),backgroundColor:sorted.map((_,i)=>gc.palette[i%gc.palette.length]),borderWidth:2,borderColor:'#14221a',hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,animation:baseAnim,cutout:'62%',plugins:{legend:{display:false},tooltip:{...baseTip,callbacks:{label:c=>' R$ '+c.parsed.toFixed(3)+' Mi ('+((c.parsed*1e6/total)*100).toFixed(1)+'%)'}}}}});document.getElementById('pizzaLegend').innerHTML=sorted.map(([k,v],i)=>`<div style="display:flex;align-items:center;gap:6px"><div style="width:10px;height:10px;border-radius:2px;background:${gc.palette[i%gc.palette.length]};flex-shrink:0"></div><div><div style="font-size:10px;color:var(--text)">${k}</div><div style="font-size:9px;color:var(--text3)">${((v/total)*100).toFixed(1)}% - ${fmtBRL(v)}</div></div></div>`).join('');}
+const freightBreakdownNumber=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
+const freightBreakdownPercent=new Intl.NumberFormat('pt-BR',{style:'percent',minimumFractionDigits:1,maximumFractionDigits:1});
+function freightShare(value,total,color){
+  if(total<=0)return '—';
+  const share=value/total;
+  const width=Math.max(0,Math.min(100,share*100));
+  return `<div class="freight-share"><div class="freight-share-track" aria-hidden="true"><span style="width:${width}%;background:${color}"></span></div><span class="freight-share-value">${freightBreakdownPercent.format(share)}</span></div>`;
+}
+function renderFreightBreakdown(body,rows,columns){
+  if(!rows.length){
+    body.innerHTML=`<tr><td colspan="${columns}">Sem dados para os filtros selecionados.</td></tr>`;
+    return;
+  }
+  body.innerHTML=rows.map(({cells})=>'<tr><td></td>'+cells.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join('');
+  rows.forEach(({name},index)=>{body.rows[index].cells[0].textContent=name;});
+}
+function buildCarrierRanking(data){
+  const totals=new Map();
+  data.forEach(({transportador,realizado})=>{
+    const name=transportador||'Sem transportador';
+    totals.set(name,(totals.get(name)||0)+realizado);
+  });
+  const sorted=Array.from(totals).sort((a,b)=>b[1]-a[1]);
+  const total=sorted.reduce((sum,[,value])=>sum+value,0);
+  const cutoff=8;
+  const remainder=sorted.slice(cutoff);
+  const body=document.getElementById('carrierRanking');
+  const toggle=document.getElementById('carrierRankingToggle');
+
+  function render(expanded){
+    const rows=(expanded?sorted:sorted.slice(0,cutoff)).map(([name,value])=>({
+      name,cells:[freightShare(value,total,'var(--accent)'),fmtBRL(value)]
+    }));
+    if(!expanded&&remainder.length){
+      const value=remainder.reduce((sum,[,freight])=>sum+freight,0);
+      rows.push({name:'Outros ('+remainder.length+')',cells:[freightShare(value,total,'var(--text3)'),fmtBRL(value)]});
+    }
+    renderFreightBreakdown(body,rows,3);
+    toggle.hidden=!remainder.length;
+    toggle.textContent=expanded?'Ver menos':'Ver todos';
+    toggle.setAttribute('aria-expanded',String(expanded));
+    if(!expanded)body.closest('.freight-breakdown-scroll').scrollTop=0;
+  }
+
+  toggle.onclick=()=>render(toggle.getAttribute('aria-expanded')!=='true');
+  render(remainder.length>0&&toggle.getAttribute('aria-expanded')==='true');
+}
 function computeRotas(data){const map={},totalCargas=data.length||1;data.forEach(r=>{if(!map[r.rotaEntrada])map[r.rotaEntrada]={rotaEntrada:r.rotaEntrada,cargas:0,previsto:0,realizado:0,rows:[]};map[r.rotaEntrada].cargas++;map[r.rotaEntrada].previsto+=r.previsto;map[r.rotaEntrada].realizado+=r.realizado;map[r.rotaEntrada].rows.push(r);});return Object.values(map).map(x=>({...x,pctCargas:(x.cargas/totalCargas)*100,dif:x.previsto-x.realizado,pct:x.previsto>0?((x.previsto-x.realizado)/x.previsto)*100:0}));}
 function setQFilter(f){qFilter=f;rotasPage=1;['qAll','qNeg','qPos'].forEach(id=>{const el=document.getElementById(id);el.className='qpill'+(id==='qNeg'?' neg-pill':id==='qPos'?' pos-pill':'');});const map={all:['qAll','all'],neg:['qNeg','neg'],pos:['qPos','pos']};const[btnId,cls]=map[f];document.getElementById(btnId).classList.add('active',cls);renderRotas();}
 function sortRotas(col){if(rotasSort.col===col)rotasSort.dir*=-1;else{rotasSort.col=col;rotasSort.dir=1;}rotasPage=1;renderRotas();}
 function renderRotas(){const base=computeRotas(getFiltered());let list=[...base];const c=rotasSort.col,d=rotasSort.dir;list.sort((a,b)=>typeof a[c]==='string'?a[c].localeCompare(b[c])*d:(a[c]-b[c])*d);if(qFilter==='neg')list=[...base].sort((a,b)=>a.dif-b.dif).slice(0,5);else if(qFilter==='pos')list=[...base].sort((a,b)=>b.dif-a.dif).slice(0,5);rotasFiltered=list;const total=list.length,pages=Math.ceil(total/ROTAS_PAGE),start=(rotasPage-1)*ROTAS_PAGE,slice=list.slice(start,start+ROTAS_PAGE),maxAbsDif=Math.max(...list.map(x=>Math.abs(x.dif)),1);document.getElementById('totalRotas').textContent=total+' rotas';document.getElementById('pagInfoRotas').textContent=`Página ${rotasPage} de ${pages||1} - ${total} rotas`;document.getElementById('btnPrevRotas').disabled=rotasPage<=1;document.getElementById('btnNextRotas').disabled=rotasPage>=pages;const cols=['rotaEntrada','cargas','pctCargas','previsto','realizado','dif','pct'];cols.forEach(k=>{const el=document.getElementById('s'+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.textContent=rotasSort.col===k?(rotasSort.dir===1?' ^':' &darr;'):'';});const tbody=document.getElementById('rotasBody');tbody.innerHTML=slice.map(row=>{const isPos=row.dif>=0,barW=Math.min(100,Math.abs(row.dif)/maxAbsDif*100).toFixed(1),barColor=isPos?'#4a9e4a':'#e05a4a',badge=isPos?`<span class="rota-badge pos">^ Economia</span>`:`<span class="rota-badge neg">v Estouro</span>`;return`<tr class="clickable" onclick="openModal('${row.rotaEntrada.replace(/'/g,"\\'")}')"><td><strong style="color:var(--text);font-size:11px">${row.rotaEntrada}</strong></td><td class="num">${row.cargas.toLocaleString('pt-BR')}</td><td class="num">${row.pctCargas.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})}%</td><td class="num">${fmtBRLfull(row.previsto)}</td><td class="num">${fmtBRLfull(row.realizado)}</td><td class="num ${isPos?'pos':'neg'}">${(row.dif>=0?'+':'')+fmtBRLfull(row.dif)}</td><td class="num ${isPos?'pos':'neg'}">${fmtPct(row.pct)}</td><td><div class="bar-cell">${badge}<div class="bar-bg"><div class="bar-fill" style="width:${barW}%;background:${barColor}"></div></div></div></td><td style="text-align:center"><span style="font-size:18px;cursor:pointer" title="Ver detalhes">&#128269;</span></td></tr>`;}).join('');if(!slice.length)tbody.innerHTML='<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text3)">Nenhuma rota encontrada.</td></tr>';}
 function changePageRotas(dir){const pages=Math.ceil(rotasFiltered.length/ROTAS_PAGE);rotasPage=Math.max(1,Math.min(pages,rotasPage+dir));renderRotas();}
 const PROD_PALETTE=['#c8b847','#8ab34a','#4a9e8a','#9b6abf','#4a8abf','#e08a4a','#bf4a8a'];
-function buildProduto(data){const map={};data.forEach(r=>{const p=r.produto||'Sem produto';if(!map[p])map[p]={produto:p,cargas:0,peso:0,realizado:0,previsto:0};map[p].cargas++;map[p].peso+=r.peso;map[p].realizado+=r.realizado;map[p].previsto+=r.previsto;});const list=Object.values(map).sort((a,b)=>b.cargas-a.cargas),totalCargas=list.reduce((s,x)=>s+x.cargas,0)||1,totalPeso=list.reduce((s,x)=>s+x.peso,0)||1,maxCargas=Math.max(...list.map(x=>x.cargas),1),maxPeso=Math.max(...list.map(x=>x.peso),1),maxFreteKg=Math.max(...list.map(x=>x.peso>0?x.realizado/x.peso:0),1);document.getElementById('prodCards').innerHTML=list.map((p,i)=>{const color=PROD_PALETTE[i%PROD_PALETTE.length],pctCargas=((p.cargas/totalCargas)*100).toFixed(1),pctPeso=((p.peso/totalPeso)*100).toFixed(1),freteKg=p.peso>0?p.realizado/p.peso:0,wCargas=(p.cargas/maxCargas*100).toFixed(1),wPeso=(p.peso/maxPeso*100).toFixed(1),wFreteKg=(freteKg/maxFreteKg*100).toFixed(1);return`<div class="prod-card-item"><div class="prod-head"><div class="prod-name"><div class="prod-dot" style="background:${color}"></div>${p.produto}</div><div class="prod-badge" style="background:${color}22;color:${color}">${pctCargas}% das cargas</div></div><div class="prod-rows"><div class="prod-row"><div class="prod-rlabel">Cargas</div><div class="prod-rtrack"><div class="prod-rfill" style="width:${wCargas}%;background:${color}"></div></div><div class="prod-rval">${p.cargas.toLocaleString('pt-BR')}</div><div class="prod-rpct">${pctCargas}%</div></div><div class="prod-row"><div class="prod-rlabel">Volume KG</div><div class="prod-rtrack"><div class="prod-rfill" style="width:${wPeso}%;background:${color}99"></div></div><div class="prod-rval">${fmtKg(p.peso)}</div><div class="prod-rpct">${pctPeso}%</div></div><div class="prod-row"><div class="prod-rlabel">Frete/TON</div><div class="prod-rtrack"><div class="prod-rfill" style="width:${wFreteKg}%;background:${color}55"></div></div><div class="prod-rval">R$ ${freteKg.toFixed(4)}/kg</div><div class="prod-rpct"></div></div></div></div>`;}).join('');}
+function buildProduto(data){
+  const products=new Map();
+  data.forEach(({produto,peso,realizado})=>{
+    const name=produto||'Sem produto';
+    if(!products.has(name))products.set(name,{name,cargas:0,peso:0,frete:0});
+    const product=products.get(name);
+    product.cargas++;
+    product.peso+=peso;
+    product.frete+=realizado;
+  });
+  const list=Array.from(products.values()).sort((a,b)=>b.cargas-a.cargas);
+  const totalPeso=list.reduce((sum,product)=>sum+product.peso,0);
+  const rows=list.map(({name,cargas,peso,frete},index)=>({
+    name,cells:[
+      cargas.toLocaleString('pt-BR'),
+      freightBreakdownNumber.format(peso),
+      freightShare(peso,totalPeso,PROD_PALETTE[index%PROD_PALETTE.length]),
+      peso>0?fmtBRLfull(frete/peso):'—'
+    ]
+  }));
+  renderFreightBreakdown(document.getElementById('prodCards'),rows,5);
+}
 let mChart2=null;
 /* ===== Modal Detalhar em 2 niveis: Rotas de Saida -> Cargas ===== */
 let modalState={rota:null,saida:null,level:'saida'};
@@ -2032,7 +2119,7 @@ function sortModalBy(key){if(modalSortKey===key){modalSortDir=modalSortDir==='as
 function closeModal(){document.getElementById('modalOverlay').classList.remove('open');document.body.style.overflow='';}
 function closeModalOnBg(e){if(e.target===document.getElementById('modalOverlay'))closeModal();}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
-function refresh(){const data=getFiltered();updateKPIs(data);buildDrillChart(data);buildBreadcrumb();buildDifChart(data);buildRotasChart(data);buildTransp(data);buildCusto(data);buildProduto(data);buildPizza(data);rotasPage=1;renderRotas();document.getElementById('activeFilters').textContent=getActiveLabel();cascadeD1Filters();}
+function refresh(){const data=getFiltered();updateKPIs(data);buildDrillChart(data);buildBreadcrumb();buildDifChart(data);buildRotasChart(data);buildTransp(data);buildCusto(data);buildProduto(data);buildCarrierRanking(data);rotasPage=1;renderRotas();document.getElementById('activeFilters').textContent=getActiveLabel();cascadeD1Filters();}
 ['fAno','fMes'].forEach(id=>{document.getElementById(id).addEventListener('change',()=>{const ano=msSingle('fAno'),mes=msSingle('fMes');if(ano==='todos'&&mes==='todos'){drillState={level:'ano',ano:null,mes:null};}else if(ano!=='todos'&&mes==='todos'){drillState={level:'mes',ano,mes:null};}else if(ano!=='todos'&&mes!=='todos'){drillState={level:'dia',ano,mes:+mes};}else{drillState={level:'ano',ano:null,mes:null};}refresh();});});
 ['fRotaS','fTransp','fProduto'].forEach(id=>{document.getElementById(id).addEventListener('change',refresh);});
 msInitAll();
