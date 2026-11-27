@@ -3834,7 +3834,7 @@ function d3BuildC3Chart(data){
     },
     scales:{
       x:{ticks:{color:'#6a8a6a',font:{size:9,family:'Barlow'},maxRotation:0},grid:{color:'rgba(74,158,138,.06)'},border:{color:'transparent'}},
-      y:{ticks:{color:'#6a8a6a',font:{size:9,family:'Barlow'},callback:function(v){return 'R$'+v+'/t';}},grid:{color:'rgba(74,158,138,.06)'},border:{color:'transparent'}}
+      y:{ticks:{color:'#6a8a6a',font:{size:9,family:'Barlow'},callback:function(v){return fmtBRLfull(v)+'/t';}},grid:{color:'rgba(74,158,138,.06)'},border:{color:'transparent'}}
     },
     onClick:function(e,els){
       if(!els||!els.length) return;
