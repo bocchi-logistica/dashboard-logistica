@@ -649,7 +649,7 @@ tbody td.neg{color:#e05a4a;font-weight:600}
           <div class="kpi" style="--kpi-color:#4a8abf"><div class="kpi-icon">🎯</div><div class="kpi-label">Frete Previsto</div><div class="kpi-value" id="k0">—</div><div class="kpi-sub">R$ orçado</div></div>
           <div class="kpi" style="--kpi-color:#8ab34a"><div class="kpi-icon">💰</div><div class="kpi-label">Frete Realizado</div><div class="kpi-value" id="k2">—</div><div class="kpi-sub">R$ realizado</div></div>
           <div class="kpi" style="--kpi-color:#4a9e8a"><div class="kpi-icon">⚖️</div><div class="kpi-label">Total TON</div><div class="kpi-value" id="k3">—</div><div class="kpi-sub">ton transportadas</div></div>
-          <div class="kpi" id="k4wrap" style="--kpi-color:#6a8a6a"><div class="kpi-icon">📊</div><div class="kpi-label">Dif Orç × Real</div><div class="kpi-value" id="k4">—</div><div class="kpi-sub">previsto − realizado</div></div>
+          <div class="kpi" id="k4wrap" style="--kpi-color:#6a8a6a"><div class="kpi-icon">📊</div><div class="kpi-label">Dif Orç × Real</div><div class="kpi-value" id="k4">—</div><div class="kpi-sub kpi-d3-tag" id="k4tag">Sem orçamento</div></div>
           <div class="kpi" style="--kpi-color:#9b6abf"><div class="kpi-icon">⚡</div><div class="kpi-label">Custo Frete/TON</div><div class="kpi-value" id="k5">—</div><div class="kpi-sub">R$/ton medio</div></div>
         </div>
         <div class="charts-row charts-2">
@@ -1917,7 +1917,33 @@ function updateRotaSaidaFilter(){const rotaEL=msVals('fRotaE'),selS=document.get
 document.getElementById('fRotaE').addEventListener('change',()=>{updateRotaSaidaFilter();document.getElementById('fRotaS').value='todos';refresh();});
 function getActiveLabel(){const p=[];const anoL=msVals('fAno'),mesL=msVals('fMes'),rotaEL=msVals('fRotaE'),rotaSL=msVals('fRotaS'),transpL=msVals('fTransp'),produtoL=msVals('fProduto');if(anoL.length)p.push(anoL.join(', '));if(mesL.length)p.push(mesL.map(m=>MESES_FULL[+m]).join(', '));if(rotaEL.length)p.push('Ent: '+rotaEL.join(', '));if(rotaSL.length)p.push('Sai: '+rotaSL.join(', '));if(transpL.length)p.push(transpL.join(', '));if(produtoL.length)p.push('Prod: '+produtoL.join(', '));return p.length?p.join(' | '):'Todos os dados';}
 function animKPI(id,val){const el=document.getElementById(id);el.style.opacity='0';el.style.transform='translateY(5px)';setTimeout(()=>{el.textContent=val;el.style.transition='opacity .3s,transform .3s';el.style.opacity='1';el.style.transform='translateY(0)';},80);}
-function updateKPIs(data){const freteTotal=data.reduce((s,r)=>s+r.realizado,0),totalKG=data.reduce((s,r)=>s+r.peso,0),totalPrev=data.reduce((s,r)=>s+r.previsto,0),dif=totalPrev-freteTotal;animKPI('k1',fmtNum(data.length));animKPI('k0',fmtBRL(totalPrev));animKPI('k2',fmtBRL(freteTotal));animKPI('k3',fmtKg(totalKG));animKPI('k4',(dif>=0?'+':'')+fmtBRL(dif));animKPI('k5','R$ '+(totalKG>0?(freteTotal/totalKG).toFixed(2):'0.00')+'/ton');const k4el=document.getElementById('k4'),k4wrap=document.getElementById('k4wrap');k4wrap.style.setProperty('--kpi-color',dif>=0?'#4a9e4a':'#e05a4a');k4el.style.color=dif>=0?'#4a9e4a':'#e05a4a';}
+function updateKPIs(data){
+  const freteTotal=data.reduce((s,r)=>s+r.realizado,0);
+  const totalKG=data.reduce((s,r)=>s+r.peso,0);
+  const totalPrev=data.reduce((s,r)=>s+r.previsto,0);
+  const dif=totalPrev-freteTotal;
+  const color=dif>0?'#8ab34a':dif<0?'#e05a4a':'#a8bea8';
+  animKPI('k1',fmtNum(data.length));
+  animKPI('k0',fmtBRL(totalPrev));
+  animKPI('k2',fmtBRL(freteTotal));
+  animKPI('k3',fmtKg(totalKG));
+  animKPI('k4',(dif>0?'+':'')+fmtBRL(dif));
+  animKPI('k5','R$ '+(totalKG>0?(freteTotal/totalKG).toFixed(2):'0.00')+'/ton');
+  document.getElementById('k4wrap').style.setProperty('--kpi-color',color);
+  document.getElementById('k4').style.color=color;
+
+  const tag=document.getElementById('k4tag');
+  if(totalPrev>0){
+    const pct=Math.abs(dif)/totalPrev;
+    const formattedPct=pct.toLocaleString('pt-BR',{style:'percent',minimumFractionDigits:1,maximumFractionDigits:1});
+    const label=dif>0?'Economia gerada':dif<0?'Acima do orçado':'Dentro do orçamento';
+    tag.textContent=label+' ('+formattedPct+')';
+  } else {
+    tag.textContent='Sem orçamento';
+  }
+  tag.style.color=totalPrev>0?color:'var(--text2)';
+  tag.style.background=totalPrev>0&&dif!==0?color+'2e':'rgba(168,190,168,0.12)';
+}
 function buildBreadcrumb(){const bc=document.getElementById('breadcrumb'),hint=document.getElementById('drillHint'),title=document.getElementById('drillTitle');const items=[{label:'Todos os Anos',level:'ano',ano:null,mes:null}];if(drillState.ano)items.push({label:drillState.ano,level:'mes',ano:drillState.ano,mes:null});if(drillState.mes!==null)items.push({label:MESES_FULL[drillState.mes],level:'dia',ano:drillState.ano,mes:drillState.mes});bc.innerHTML=items.map((it,i)=>{const isCur=i===items.length-1;return`<span class="bc-item${isCur?' current':''}" onclick="${isCur?'':'drillTo(\''+it.level+'\',\''+it.ano+'\','+(it.mes===null?'null':it.mes)+')'}">${it.label}</span>${i<items.length-1?'<span class="bc-sep">&rsaquo;</span>':''}`}).join('');if(drillState.level==='ano'){title.innerHTML='Frete Realizado por Ano <span class="chart-badge">clique para detalhar</span>';hint.textContent='Clique em uma barra para ver os meses';}else if(drillState.level==='mes'){title.innerHTML='Frete Realizado - '+drillState.ano+' <span class="chart-badge">por mês</span>';hint.textContent='Clique em um mes para ver os dias';}else{title.innerHTML='Frete Realizado - '+drillState.ano+' / '+MESES_FULL[drillState.mes]+' <span class="chart-badge">por dia</span>';hint.textContent='Use o breadcrumb acima para voltar';}}
 function drillTo(level,ano,mes){drillState={level:level,ano:ano==='null'?null:ano,mes:mes===null||mes==='null'?null:+mes};const selAno=document.getElementById('fAno'),selMes=document.getElementById('fMes');if(drillState.ano){if(![...selAno.options].some(o=>o.value===drillState.ano)){const o=document.createElement('option');o.value=drillState.ano;o.textContent=drillState.ano;selAno.appendChild(o);}selAno.value=drillState.ano;}else{selAno.value='todos';}if(drillState.mes!==null){selMes.value=String(drillState.mes);}else{selMes.value='todos';}buildBreadcrumb();refresh();}
 function buildDrillChart(data){destroyChart('drill');let labels,vals,prevVals,onClick;if(drillState.level==='ano'){const anos=[...new Set(data.map(r=>r.ano))].sort();labels=anos;vals=anos.map(a=>data.filter(r=>r.ano===a).reduce((s,r)=>s+r.realizado,0)/1e6);prevVals=anos.map(a=>data.filter(r=>r.ano===a).reduce((s,r)=>s+r.previsto,0)/1e6);onClick=(idx)=>drillTo('mes',anos[idx],null);}else if(drillState.level==='mes'){const sub=data.filter(r=>r.ano===drillState.ano);labels=MESES_PT;vals=Array(12).fill(0);prevVals=Array(12).fill(0);sub.forEach(r=>{vals[r.mes]+=r.realizado/1e6;prevVals[r.mes]+=r.previsto/1e6;});onClick=(idx)=>drillTo('dia',drillState.ano,idx);}else{const sub=data.filter(r=>r.ano===drillState.ano&&r.mes===drillState.mes);const dias=[...new Set(sub.map(r=>r.data.getDate()))].sort((a,b)=>a-b);labels=dias.map(d=>String(d).padStart(2,'0'));vals=dias.map(d=>sub.filter(r=>r.data.getDate()===d).reduce((s,r)=>s+r.realizado/1e6,0));prevVals=dias.map(d=>sub.filter(r=>r.data.getDate()===d).reduce((s,r)=>s+r.previsto/1e6,0));onClick=null;}
