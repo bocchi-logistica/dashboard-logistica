@@ -1725,7 +1725,7 @@ function generateDemoData(){
         const previsto=peso*baseFrete*rnd(0.9,1.1);
         const fator=rotaFator[rotaE]||1;
         const realizado=previsto*fator*rnd(0.92,1.08);
-        rows.push({data:new Date(ano,m,Math.floor(rnd(1,28))),ano:String(ano),mes:m,mesStr:MESES_PT[m],rotaEntrada:rotaE,rotaSaida:rotaS,transportador:transp,produto,destinatario:'Dest.'+Math.floor(rnd(1,80)),peso,previsto,realizado,dif:previsto-realizado});
+        rows.push({data:new Date(ano,m,Math.floor(rnd(1,28))),ano:String(ano),mes:m,mesStr:MESES_PT[m],rotaEntrada:rotaE,rotaSaida:rotaS,transportador:transp,produto,destinatario:'Dest.'+Math.floor(rnd(1,80)),peso:peso/1000,previsto,realizado,dif:previsto-realizado});
       }
     }
   });
